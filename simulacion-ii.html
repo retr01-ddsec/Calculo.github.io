@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fc">
+  <title>SIMULACIÓN II | Cálculo</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f7fc;
+      --card: #fff;
+      --ink: #1d2a3a;
+      --muted: #68778b;
+      --blue: #2459e0;
+      --cyan: #13a9c7;
+      --orange: #f97316;
+      --orange-soft: #fff7ed;
+      --line: #dce4f0;
+      --shadow: 0 16px 42px #17315e16;
+      font: 16px/1.55 "Segoe UI", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: radial-gradient(ellipse at 50% 0, #e9f0ff 0, var(--paper) 490px);
+    }
+    .topline { height: 6px; background: linear-gradient(90deg, var(--blue) 0 45%, var(--cyan) 45% 78%, var(--orange) 78%); }
+    .page { width: min(1180px, calc(100% - 36px)); margin: auto; }
+    header { padding: 28px 0 22px; }
+    .back { display: inline-flex; gap: 8px; margin-bottom: 17px; color: var(--blue); font-weight: 650; text-decoration: none; }
+    .back:hover { text-decoration: underline; }
+    h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.1; letter-spacing: -.045em; }
+    main { display: grid; gap: 24px; padding-bottom: 50px; }
+    .lesson { overflow: hidden; border: 1px solid var(--line); border-top: 5px solid var(--blue); border-radius: 18px; background: var(--card); box-shadow: var(--shadow); }
+    .lesson.series { border-top-color: var(--cyan); }
+    .lesson-head { padding: 23px 26px 0; }
+    h2 { margin: 0; font-size: clamp(1.4rem, 3vw, 1.85rem); line-height: 1.2; }
+    h3 { margin: 0; font-size: 1rem; }
+    .workbench { display: grid; grid-template-columns: minmax(300px, .9fr) minmax(0, 1.3fr); gap: 22px; padding: 22px 26px 26px; align-items: start; }
+    .panel { display: grid; align-content: start; gap: 14px; }
+    .step-list { display: grid; gap: 10px; }
+    .procedure { display: grid; gap: 0; }
+    .procedure-toggle {
+      display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 11px 14px; border: 1px solid #fed7aa; border-radius: 11px;
+      background: var(--orange-soft); color: #c2410c; font-weight: 750; text-align: left;
+      transition: color .2s ease, background .2s ease, border-color .2s ease;
+    }
+    .procedure-toggle::after { content: '+'; color: var(--blue); font-size: 1.2rem; line-height: 1; }
+    .procedure.open .procedure-toggle { border-color: var(--blue); background: #f3f6ff; color: var(--blue); }
+    .procedure.open .procedure-toggle::after { content: '−'; }
+    .procedure-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .32s ease; }
+    .procedure.open .procedure-body { grid-template-rows: 1fr; }
+    .procedure-inner { min-height: 0; overflow: hidden; }
+    .procedure-inner > .step-list { padding-top: 10px; }
+    @media (prefers-reduced-motion: reduce) { .procedure-body { transition: none; } }
+    .step {
+      padding: 12px 14px; border: 1px solid var(--line); border-left: 3px solid var(--blue);
+      border-radius: 11px; background: #fbfcff;
+    }
+    .step:nth-child(2n) { border-left-color: var(--cyan); }
+    .step:nth-child(3n) { border-left-color: var(--orange); }
+    .step-title { margin: 0 0 5px; font-weight: 750; font-size: .9rem; }
+    .math { font: 1rem/1.75 Cambria, "Times New Roman", serif; overflow-wrap: anywhere; }
+    .math + .math { margin-top: 4px; }
+    .mathline { display: block; }
+    .fraction { display: inline-flex; vertical-align: middle; flex-direction: column; text-align: center; line-height: 1.15; margin: 0 .16em; }
+    .fraction > span:first-child { padding: 0 .18em .12em; border-bottom: 1px solid currentColor; }
+    .fraction > span:last-child { padding: .12em .18em 0; }
+    .accent { color: var(--orange); font-weight: 750; }
+    .final-badge { display: inline-block; padding: 3px 10px; border: 1px solid #fed7aa; border-radius: 999px; background: var(--orange-soft); color: #c2410c; font-weight: 800; }
+    .formula { padding: 14px; border: 1px solid var(--line); border-left: 3px solid var(--blue); border-radius: 11px; background: #f8fbff; font: 1.08rem/1.7 Cambria, "Times New Roman", serif; overflow-wrap: anywhere; }
+    .limit-function { margin-top: 16px; border: 1px solid var(--line); border-left: 5px solid var(--orange); border-radius: 14px; background: var(--orange-soft); padding: 16px 20px; font-size: clamp(1.05rem, 2vw, 1.25rem); }
+    .series .formula { border-left-color: var(--cyan); }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    button, input { font: inherit; }
+    button { padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: #fff; cursor: pointer; }
+    button:hover { border-color: #a9baf0; background: #f5f8ff; }
+    button.primary { border-color: var(--blue); background: var(--blue); color: #fff; font-weight: 650; }
+    button.primary:hover { background: #1746c6; }
+    .series button.primary { border-color: #087f96; background: #087f96; }
+    button.orange { border-color: #fed7aa; background: var(--orange-soft); color: #c2410c; font-weight: 700; }
+    .quick { padding: 6px 9px; font-size: .88rem; }
+    .control-label { display: flex; justify-content: space-between; gap: 10px; width: 100%; color: var(--muted); font-size: .9rem; }
+    .control-label strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--blue); }
+    .series input[type="range"] { accent-color: var(--cyan); }
+    .switch-row { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
+    .switch-row input { width: 17px; height: 17px; accent-color: var(--cyan); }
+    .readings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .reading { min-width: 0; padding: 10px 11px; border: 1px solid var(--line); border-radius: 11px; background: #fff; }
+    .reading span { display: block; color: var(--muted); font-size: .76rem; }
+    .reading strong { display: block; margin-top: 3px; overflow-wrap: anywhere; font-size: .92rem; font-variant-numeric: tabular-nums; }
+    .reading.result { border-color: #fed7aa; background: var(--orange-soft); }
+    .reading.result strong { color: #c2410c; font-size: 1.03rem; }
+    .canvas-wrap { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(145deg, #fff, #f5f8ff); }
+    canvas { display: block; width: 100%; height: 405px; }
+    #seriesCanvas { height: 390px; }
+    #limitCanvas { cursor: default; touch-action: none; }
+    #limitCanvas.dragging { cursor: grabbing; }
+    .disclaimer { margin: 0; color: var(--muted); font-size: .82rem; }
+    footer { padding: 0 0 26px; color: var(--muted); font-size: .84rem; }
+    @media (max-width: 850px) {
+      .workbench { grid-template-columns: 1fr; }
+      canvas { height: 350px; }
+      #seriesCanvas { height: 340px; }
+    }
+    @media (max-width: 540px) {
+      .page { width: calc(100% - 22px); }
+      header { padding-top: 20px; }
+      .lesson-head { padding: 19px 16px 0; }
+      .workbench { padding: 16px; gap: 16px; }
+      canvas { height: 300px; }
+      #seriesCanvas { height: 300px; }
+      .math { font-size: .94rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <div class="topline"></div>
+  <div class="page">
+    <header>
+      <a class="back" href="index.html">← Regresar al menú</a>
+      <h1>SIMULACIÓN II</h1>
+    </header>
+    <main>
+      <section class="lesson" aria-labelledby="limitTitle">
+        <div class="lesson-head"><h2 id="limitTitle">Formas indeterminadas</h2></div>
+        <div class="workbench">
+          <div class="panel">
+            <div class="procedure">
+              <button class="procedure-toggle" id="procedureToggle" type="button" aria-expanded="false" aria-controls="limitProcedure">Desglosar procedimiento</button>
+              <div class="procedure-body" id="limitProcedure"><div class="procedure-inner">
+                <div class="formula limit-function">
+              f(x) = <span class="fraction"><span>tan(x) − sin(x)</span><span>x² · tan(x)</span></span>
+              = <span class="fraction"><span>1 − cos(x)</span><span>x²</span></span>
+            </div>
+                <div class="step-list" aria-label="Procedimiento del límite">
+              <article class="step">
+                <h3 class="step-title">Paso 1 · Sustitución directa</h3>
+                <div class="math">x = 0:</div>
+                <div class="math">(tan 0 − sin 0) / (0² · tan 0) = (0 − 0) / (0 · 0) = <span class="accent">0 / 0</span></div>
+                <div class="math"><span class="accent">Forma indeterminada</span></div>
+              </article>
+              <article class="step">
+                <h3 class="step-title">Paso 2 · Reescritura y factorización</h3>
+                <div class="math">tan x = sin x / cos x</div>
+                <div class="math">[(sin x / cos x) − sin x] / [x² · (sin x / cos x)]</div>
+                <div class="math">[sin x · ((1 − cos x) / cos x)] / [x² · (sin x / cos x)]</div>
+                <div class="math">Cancelando sin x / cos x para x ≠ 0:</div>
+                <div class="math"><strong>(1 − cos x) / x²</strong></div>
+              </article>
+              <article class="step">
+                <h3 class="step-title">Paso 3 · La indeterminación persiste</h3>
+                <div class="math">En x = 0: (1 − cos 0) / 0² = (1 − 1) / 0 = <span class="accent">0 / 0</span></div>
+              </article>
+              <article class="step">
+                <h3 class="step-title">Paso 4 · Identidad conjugada</h3>
+                <div class="math">[(1 − cos x) / x²] · [(1 + cos x) / (1 + cos x)]</div>
+                <div class="math">= sin²x / [x²(1 + cos x)]</div>
+                <div class="math">= (sin x / x)² · [1 / (1 + cos x)]</div>
+                <div class="math">L’Hôpital: (1 − cos x) / x² → sin x / (2x) → cos x / 2</div>
+              </article>
+              <article class="step">
+                <h3 class="step-title">Paso 5 · Evaluación final</h3>
+                <div class="math">lim (sin x / x)² · lim [1 / (1 + cos x)]</div>
+                <div class="math">= 1² · [1 / (1 + 1)] = 1/2 = <span class="final-badge">0.5</span></div>
+              </article>
+            </div></div></div></div>
+
+            
+            <label class="control-label" for="xSlider"><span> x </span><strong id="xReadout">+0.500</strong></label>
+            <input id="xSlider" type="range" min="-1.2" max="1.2" step="0.001" value="0.5" aria-label="Valor de x, omite cero">
+            <div class="controls" aria-label="Valores rápidos">
+              <button class="quick" data-x="-0.5">−0.5</button><button class="quick" data-x="-0.1">−0.1</button><button class="quick" data-x="-0.01">−0.01</button>
+              <button class="quick" data-x="0.01">+0.01</button><button class="quick" data-x="0.1">+0.1</button><button class="quick" data-x="0.5">+0.5</button>
+            </div>
+            <div class="controls">
+              <button class="primary" id="limitPlay">▶ Animar aproximación a 0</button>
+              <label class="switch-row"><input type="checkbox" id="overlayToggle"> Superponer factor 1 / (1 + cos x)</label>
+            </div>
+            <div class="readings" aria-live="polite">
+              <div class="reading"><span>x actual</span><strong id="xValue">—</strong></div>
+              <div class="reading"><span>Numerador</span><strong id="numeratorValue">—</strong></div>
+              <div class="reading"><span>Denominador</span><strong id="denominatorValue">—</strong></div>
+              <div class="reading result"><span>f(x) · límite</span><strong id="resultValue">—</strong></div>
+            </div>
+          </div>
+          <div class="canvas-wrap"><canvas id="limitCanvas" aria-label="Gráfica de f de x con hueco en cero punto cinco"></canvas></div>
+        </div>
+      </section>
+
+      <section class="lesson series" aria-labelledby="seriesTitle">
+        <div class="lesson-head"><h2 id="seriesTitle">Series y sucesiones</h2></div>
+        <div class="workbench">
+          <div class="panel">
+            <div class="step-list" aria-label="Procedimiento de la serie geométrica">
+              <article class="step">
+                <h3 class="step-title">Paso 1 · Serie geométrica</h3>
+                <div class="math">Σ<sub>n=1</sub><sup>∞</sup> a · r<sup>n−1</sup></div>
+                <div class="math">a = 1; &nbsp; n = 1: 1 / 2<sup>1−1</sup> = 1 / 2⁰ = 1</div>
+                <div class="math">r = (1/2) / 1 = 1/2</div>
+              </article>
+              <article class="step">
+                <h3 class="step-title">Paso 2 · Convergencia</h3>
+                <div class="math">|r| = |1/2| = 0.5 &lt; 1</div>
+                <div class="math">La serie <span class="accent">converge</span>.</div>
+              </article>
+              <article class="step">
+                <h3 class="step-title">Paso 3 · Suma parcial</h3>
+                <div class="math">S<sub>n</sub> = a · (1 − r<sup>n</sup>) / (1 − r)</div>
+                <div class="math">= 1 · (1 − (1/2)<sup>n</sup>) / (1 − 1/2)</div>
+                <div class="math">= 2 · (1 − (1/2)<sup>n</sup>) = 2 − 1 / 2<sup>n−1</sup></div>
+              </article>
+              <article class="step">
+                <h3 class="step-title">Paso 4 · Suma infinita</h3>
+                <div class="math">S = lim<sub>n→∞</sub> S<sub>n</sub> = 2 − 0 = <span class="final-badge">L = 2</span></div>
+              </article>
+            </div>
+
+            <div class="formula">
+              Σ<sub>n=1</sub><sup>∞</sup> 1 / 2<sup>n−1</sup> = 1 + 1/2 + 1/4 + 1/8 + ···
+              <br>S<sub>n</sub> = 2 − 1 / 2<sup>n−1</sup>
+            </div>
+            <label class="control-label" for="nSlider"><span>Términos</span><strong id="nReadout">8</strong></label>
+            <input id="nSlider" type="range" min="1" max="15" step="1" value="8" aria-label="Cantidad de términos">
+            <div class="controls">
+              <button id="seriesStep" class="primary">Paso siguiente</button>
+              <button id="seriesPlay">▶ Animar términos</button>
+            </div>
+            <div class="readings" aria-live="polite">
+              <div class="reading"><span>n</span><strong id="termN">—</strong></div>
+              <div class="reading"><span>aₙ = 1 / 2<sup>n−1</sup></span><strong id="termValue">—</strong></div>
+              <div class="reading"><span>Sₙ = (2ⁿ − 1) / 2<sup>n−1</sup></span><strong id="sumValue">—</strong></div>
+              <div class="reading result"><span>2 − Sₙ</span><strong id="gapValue">—</strong></div>
+            </div>
+          </div>
+          <div class="canvas-wrap"><canvas id="seriesCanvas" aria-label="Prisma estático dividido en bloques de una serie geométrica y con límite dos"></canvas></div>
+        </div>
+      </section>
+    </main>
+    <footer> </footer>
+  </div>
+
+  <script>
+    (() => {
+      const palette = { blue: '#2459e0', cyan: '#13a9c7', orange: '#f97316', ink: '#1d2a3a', muted: '#68778b', line: '#dce4f0' };
+      const limitCanvas = document.getElementById('limitCanvas');
+      const ctx = limitCanvas.getContext('2d');
+      const slider = document.getElementById('xSlider');
+      let x = 0.5, lastSide = 1, isPlaying = false, playStart = 0;
+      let chart = { width: 0, height: 0, dpr: 1 };
+
+      function sinc(z) { return Math.abs(z) < 1e-8 ? 1 : Math.sin(z) / z; }
+      function f(z) { return 0.5 * sinc(z / 2) ** 2; }
+      function values(z) {
+        const halfSineSquared = 2 * Math.sin(z / 2) ** 2;
+        const numerator = Math.sin(z) * halfSineSquared / Math.cos(z);
+        const denominator = z * z * Math.tan(z);
+        return { numerator, denominator, result: f(z) };
+      }
+      function format(v) {
+        if (!Number.isFinite(v)) return '—';
+        if (v !== 0 && Math.abs(v) < 1e-4) return v.toExponential(3);
+        return v.toFixed(8);
+      }
+      function resizeLimit() {
+        const box = limitCanvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        chart = { width: box.width, height: box.height, dpr };
+        limitCanvas.width = Math.max(1, Math.round(box.width * dpr));
+        limitCanvas.height = Math.max(1, Math.round(box.height * dpr));
+        drawLimit();
+      }
+      function chartBounds(width, height) {
+        return { left: 61, right: width - 18, top: 24, bottom: height - 43, xRange: 1.2, yMin: 0, yMax: 0.78 };
+      }
+      function drawLimit() {
+        const { width: w, height: h, dpr } = chart;
+        if (!w || !h) return;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        const { left, right, top, bottom, xRange, yMin, yMax } = chartBounds(w, h);
+        const px = z => left + (z + xRange) / (2 * xRange) * (right - left);
+        const py = z => bottom - (z - yMin) / (yMax - yMin) * (bottom - top);
+        ctx.font = '12px Segoe UI, Arial, sans-serif';
+        [-1, -0.5, 0, 0.5, 1].forEach(t => {
+          const xx = px(t);
+          ctx.strokeStyle = palette.line; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(xx, top); ctx.lineTo(xx, bottom); ctx.stroke();
+          ctx.fillStyle = palette.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+          ctx.fillText(String(t), xx, bottom + 9);
+        });
+        [0, 0.25, 0.5, 0.75].forEach(t => {
+          const yy = py(t);
+          ctx.strokeStyle = palette.line; ctx.beginPath(); ctx.moveTo(left, yy); ctx.lineTo(right, yy); ctx.stroke();
+          ctx.fillStyle = palette.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+          ctx.fillText(t.toFixed(2), left - 9, yy);
+        });
+        ctx.strokeStyle = '#75839a'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(left, py(0)); ctx.lineTo(right, py(0)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(px(0), top); ctx.lineTo(px(0), bottom); ctx.stroke();
+        ctx.fillStyle = palette.muted; ctx.textAlign = 'right'; ctx.fillText('f(x)', left - 8, top);
+        ctx.textAlign = 'center'; ctx.fillText('x', right, bottom + 28);
+
+        ctx.strokeStyle = palette.orange; ctx.lineWidth = 1.6; ctx.setLineDash([6, 5]);
+        ctx.beginPath(); ctx.moveTo(left, py(0.5)); ctx.lineTo(right, py(0.5)); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = '#c2410c'; ctx.textAlign = 'right'; ctx.fillText('L = 0.5', right - 3, py(0.5) - 8);
+
+        function plotCurve(fn, color, dash, width) {
+          ctx.beginPath();
+          const count = 500;
+          for (let i = 0; i <= count; i++) {
+            const z = -xRange + 2 * xRange * i / count;
+            const pointY = py(fn(z));
+            if (i === 0) ctx.moveTo(px(z), pointY); else ctx.lineTo(px(z), pointY);
+          }
+          ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]);
+        }
+        plotCurve(f, palette.blue, [], 3);
+        if (document.getElementById('overlayToggle').checked) plotCurve(z => 1 / (1 + Math.cos(z)), palette.cyan, [7, 5], 2.2);
+
+        const holeX = px(0), holeY = py(0.5);
+        ctx.beginPath(); ctx.arc(holeX, holeY, 6, 0, 2 * Math.PI);
+        ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = palette.orange; ctx.lineWidth = 2.5; ctx.stroke();
+
+        const point = values(x), pointX = px(x), pointY = py(point.result);
+        ctx.save(); ctx.setLineDash([4, 5]); ctx.strokeStyle = palette.cyan; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.moveTo(pointX, pointY); ctx.lineTo(pointX, py(0)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pointX, pointY); ctx.lineTo(left, pointY); ctx.stroke(); ctx.restore();
+        ctx.beginPath(); ctx.arc(pointX, pointY, 5.5, 0, 2 * Math.PI); ctx.fillStyle = palette.cyan; ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+        const label = '(' + x.toFixed(3) + ', ' + point.result.toFixed(4) + ')';
+        const labelX = Math.min(right - 126, Math.max(left + 4, pointX + 9));
+        const labelY = Math.max(top + 12, pointY - 18);
+        ctx.font = '12px Segoe UI, Arial, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fff'; ctx.fillRect(labelX - 3, labelY - 10, 130, 20);
+        ctx.fillStyle = palette.ink; ctx.fillText(label, labelX, labelY);
+
+        const data = values(x);
+        document.getElementById('xReadout').textContent = (x > 0 ? '+' : '') + x.toFixed(3);
+        document.getElementById('xValue').textContent = (x > 0 ? '+' : '') + x.toFixed(6);
+        document.getElementById('numeratorValue').textContent = format(data.numerator);
+        document.getElementById('denominatorValue').textContent = format(data.denominator);
+        document.getElementById('resultValue').textContent = data.result.toFixed(6);
+      }
+      function setX(z, zeroSide = lastSide) {
+        const min = Number(slider.min), max = Number(slider.max), step = Number(slider.step) || 0.001;
+        z = Math.max(min, Math.min(max, z));
+        z = Math.round(z / step) * step;
+        if (Math.abs(z) < step / 2) z = (zeroSide || lastSide) * step;
+        x = Math.max(min, Math.min(max, z));
+        if (x !== 0) lastSide = Math.sign(x);
+        slider.value = x.toFixed(3);
+        drawLimit();
+      }
+      document.getElementById('procedureToggle').addEventListener('click', event => {
+        const button = event.currentTarget;
+        const expanded = button.getAttribute('aria-expanded') === 'true';
+        button.setAttribute('aria-expanded', String(!expanded));
+        button.textContent = expanded ? 'Desglosar procedimiento' : 'Ocultar procedimiento';
+        button.closest('.procedure').classList.toggle('open', !expanded);
+      });
+      slider.addEventListener('input', () => setX(Number(slider.value)));
+      function canvasPoint(event) {
+        const rect = limitCanvas.getBoundingClientRect();
+        return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      }
+      function curveDistance(point) {
+        const { width, height } = chart;
+        const g = chartBounds(width, height);
+        const px = z => g.left + (z + g.xRange) / (2 * g.xRange) * (g.right - g.left);
+        const py = z => g.bottom - (z - g.yMin) / (g.yMax - g.yMin) * (g.bottom - g.top);
+        let nearest = Infinity;
+        for (let i = 0; i <= 500; i++) {
+          const z = Number(slider.min) + (Number(slider.max) - Number(slider.min)) * i / 500;
+          nearest = Math.min(nearest, Math.hypot(point.x - px(z), point.y - py(f(z))));
+        }
+        nearest = Math.min(nearest, Math.hypot(point.x - px(x), point.y - py(f(x))));
+        return nearest;
+      }
+      function cursorNearCurve(point) {
+        return curveDistance(point) <= 18;
+      }
+      function xFromCanvas(clientX) {
+        const point = canvasPoint({ clientX, clientY: limitCanvas.getBoundingClientRect().top });
+        const g = chartBounds(chart.width, chart.height);
+        const plotX = Math.max(g.left, Math.min(g.right, point.x));
+        const rawX = ((plotX - g.left) / (g.right - g.left)) * (2 * g.xRange) - g.xRange;
+        const min = Number(slider.min), max = Number(slider.max);
+        return Math.max(min, Math.min(max, rawX));
+      }
+      function pauseLimitAnimation() {
+        if (!isPlaying) return;
+        isPlaying = false;
+        document.getElementById('limitPlay').textContent = '▶ Animar aproximación a 0';
+      }
+      let draggingPoint = false;
+      limitCanvas.addEventListener('pointerdown', event => {
+        if (event.button !== undefined && event.button !== 0) return;
+        const point = canvasPoint(event);
+        if (!cursorNearCurve(point)) return;
+        event.preventDefault();
+        pauseLimitAnimation();
+        draggingPoint = true;
+        limitCanvas.classList.add('dragging');
+        limitCanvas.style.cursor = 'grabbing';
+        limitCanvas.setPointerCapture(event.pointerId);
+        const rawX = xFromCanvas(event.clientX);
+        setX(rawX, Math.sign(rawX) || lastSide);
+      });
+      limitCanvas.addEventListener('pointermove', event => {
+        if (draggingPoint) {
+          event.preventDefault();
+          const rawX = xFromCanvas(event.clientX);
+          setX(rawX, Math.sign(rawX) || lastSide);
+          return;
+        }
+        const near = cursorNearCurve(canvasPoint(event));
+        limitCanvas.style.cursor = near ? 'grab' : 'default';
+      });
+      function endPointDrag(event) {
+        draggingPoint = false;
+        limitCanvas.classList.remove('dragging');
+        limitCanvas.style.cursor = event && Number.isFinite(event.clientX)
+          && cursorNearCurve(canvasPoint(event)) ? 'grab' : 'default';
+      }
+      limitCanvas.addEventListener('pointerup', endPointDrag);
+      limitCanvas.addEventListener('pointercancel', endPointDrag);
+      limitCanvas.addEventListener('lostpointercapture', endPointDrag);
+      document.querySelectorAll('[data-x]').forEach(button => button.addEventListener('click', () => {
+        isPlaying = false;
+        document.getElementById('limitPlay').textContent = '▶ Animar aproximación a 0';
+        setX(Number(button.dataset.x));
+      }));
+      document.getElementById('limitPlay').addEventListener('click', event => {
+        isPlaying = !isPlaying;
+        if (isPlaying) playStart = performance.now();
+        event.currentTarget.textContent = isPlaying ? '❚❚ Pausar' : '▶ Animar aproximación a 0';
+      });
+      document.getElementById('overlayToggle').addEventListener('change', drawLimit);
+      function animateLimit(now) {
+        if (isPlaying) {
+          const duration = 2800;
+          const phaseIndex = Math.floor((now - playStart) / duration);
+          const phase = ((now - playStart) % duration) / duration;
+          const side = phaseIndex % 2 === 0 ? 1 : -1;
+          setX(side * (1.08 * (1 - phase) + 0.001));
+        }
+        requestAnimationFrame(animateLimit);
+      }
+      window.addEventListener('resize', resizeLimit);
+      resizeLimit();
+      requestAnimationFrame(animateLimit);
+
+      const seriesCanvas = document.getElementById('seriesCanvas');
+      const sctx = seriesCanvas.getContext('2d');
+      const nSlider = document.getElementById('nSlider');
+      let n = Number(nSlider.value);
+      let size = { width: 0, height: 0, dpr: 1 };
+      const blockColors = [palette.blue, palette.cyan, palette.orange, '#7394ed', '#68c7d5', '#f9a268', '#9bb1f3', '#92d8e0'];
+
+      function resizeSeries() {
+        const box = seriesCanvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        size = { width: box.width, height: box.height, dpr };
+        seriesCanvas.width = Math.max(1, Math.round(box.width * dpr));
+        seriesCanvas.height = Math.max(1, Math.round(box.height * dpr));
+        drawSeries();
+      }
+      let view = { scale: 1, offsetX: 0, offsetY: 0 };
+      function projectRaw(p) {
+        return { x: (p.x - p.y) * 0.72, y: (p.x + p.y) * 0.36 - p.z * 0.88 };
+      }
+      function fitProjection() {
+        const w = size.width, h = size.height;
+        const corners = [
+          {x:0,y:0,z:0},{x:2,y:0,z:0},{x:2,y:1,z:0},{x:0,y:1,z:0},
+          {x:0,y:0,z:1},{x:2,y:0,z:1},{x:2,y:1,z:1},{x:0,y:1,z:1}
+        ].map(projectRaw);
+        const labels = [
+          { text: '0', point: projectRaw({x:0,y:0,z:0}), font: '12px Segoe UI, Arial, sans-serif' },
+          { text: '1', point: projectRaw({x:1,y:0,z:0}), font: '12px Segoe UI, Arial, sans-serif' },
+          { text: 'L = 2', point: projectRaw({x:2,y:0,z:0}), font: 'bold 13px Segoe UI, Arial, sans-serif' }
+        ];
+        let scale = Math.min(w * .72 / 2.16, h * .72 / 1.60);
+        function boundsAt(candidate) {
+          let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+          const include = (x, y) => { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); };
+          corners.forEach(point => include(point.x * candidate, point.y * candidate));
+          labels.forEach(label => {
+            sctx.font = label.font;
+            const x = label.point.x * candidate, baseline = label.point.y * candidate + 18;
+            const halfWidth = sctx.measureText(label.text).width / 2 + 3;
+            include(x - halfWidth, baseline - 14);
+            include(x + halfWidth, baseline + 4);
+          });
+          return { minX, maxX, minY, maxY, width: maxX - minX, height: maxY - minY };
+        }
+        for (let i = 0; i < 5; i++) {
+          const box = boundsAt(scale);
+          const ratio = Math.min(w * .72 / box.width, h * .72 / box.height);
+          if (Math.abs(1 - ratio) < .001) break;
+          scale *= ratio;
+        }
+        const box = boundsAt(scale);
+        view = { scale, offsetX: w / 2 - (box.minX + box.maxX) / 2, offsetY: h / 2 - (box.minY + box.maxY) / 2 };
+      }
+      function project3(p) {
+        const raw = projectRaw(p);
+        return { x: raw.x * view.scale + view.offsetX, y: raw.y * view.scale + view.offsetY };
+      }
+      function polygon(points, fill, stroke, lineWidth = 1) {
+        const q = points.map(project3);
+        sctx.beginPath(); sctx.moveTo(q[0].x, q[0].y);
+        q.slice(1).forEach(p => sctx.lineTo(p.x, p.y)); sctx.closePath();
+        sctx.fillStyle = fill; sctx.fill();
+        if (stroke) { sctx.strokeStyle = stroke; sctx.lineWidth = lineWidth; sctx.stroke(); }
+      }
+      function line3(a, b, color, width = 1) {
+        const p = project3(a), q = project3(b);
+        sctx.beginPath(); sctx.moveTo(p.x, p.y); sctx.lineTo(q.x, q.y);
+        sctx.strokeStyle = color; sctx.lineWidth = width; sctx.stroke();
+      }
+      function drawBlock(x0, x1, color) {
+        const y0 = 0, y1 = 1, z0 = 0, z1 = 1;
+        polygon([{x:x0,y:y0,z:z0},{x:x1,y:y0,z:z0},{x:x1,y:y1,z:z0},{x:x0,y:y1,z:z0}], color, '#ffffff', 1);
+        polygon([{x:x0,y:y0,z:z1},{x:x1,y:y0,z:z1},{x:x1,y:y1,z:z1},{x:x0,y:y1,z:z1}], color, '#ffffff', 1);
+        polygon([{x:x0,y:y0,z:z0},{x:x1,y:y0,z:z0},{x:x1,y:y0,z:z1},{x:x0,y:y0,z:z1}], color, 'rgba(255,255,255,.8)', 1);
+        polygon([{x:x1,y:y0,z:z0},{x:x1,y:y1,z:z0},{x:x1,y:y1,z:z1},{x:x1,y:y0,z:z1}], color, 'rgba(255,255,255,.8)', 1);
+        polygon([{x:x0,y:y1,z:z0},{x:x1,y:y1,z:z0},{x:x1,y:y1,z:z1},{x:x0,y:y1,z:z1}], color, 'rgba(255,255,255,.75)', 1);
+        if (x1 - x0 > 0.07) {
+          const mid = project3({x:(x0+x1)/2,y:0,z:1.03});
+          sctx.fillStyle = '#fff'; sctx.font = 'bold 11px Segoe UI, Arial, sans-serif'; sctx.textAlign = 'center';
+          sctx.fillText(x0 === 0 ? '1' : '1/' + Math.round(1 / (x1 - x0)), mid.x, mid.y);
+        }
+      }
+      function updateSeriesReadings() {
+        n = Number(nSlider.value);
+        const term = 2 ** (1 - n), sum = 2 - term;
+        document.getElementById('nReadout').textContent = String(n);
+        document.getElementById('termN').textContent = String(n);
+        document.getElementById('termValue').textContent = (n === 1 ? '1' : '1/' + (2 ** (n - 1))) + ' = ' + term.toFixed(8);
+        document.getElementById('sumValue').textContent = (2 ** n - 1) + '/' + (2 ** (n - 1)) + ' = ' + sum.toFixed(8);
+        document.getElementById('gapValue').textContent = '1/' + (2 ** (n - 1)) + ' = ' + term.toFixed(8);
+        drawSeries();
+      }
+      function drawSeries() {
+        const { width: w, height: h, dpr } = size;
+        if (!w || !h) return;
+        sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        sctx.clearRect(0, 0, w, h);
+        sctx.fillStyle = '#fbfdff'; sctx.fillRect(0, 0, w, h);
+        fitProjection();
+
+        // Each prism has unit cross-section, so its volume equals its series term.
+        let start = 0;
+        for (let i = 0; i < n; i++) {
+          const term = 2 ** -i;
+          drawBlock(start, start + term, blockColors[i % blockColors.length]);
+          start += term;
+        }
+
+        // The outer prism marks the full two-unit container.
+        const corners = [
+          {x:0,y:0,z:0},{x:2,y:0,z:0},{x:2,y:1,z:0},{x:0,y:1,z:0},
+          {x:0,y:0,z:1},{x:2,y:0,z:1},{x:2,y:1,z:1},{x:0,y:1,z:1}
+        ];
+        const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+        edges.forEach(([a,b]) => line3(corners[a], corners[b], 'rgba(104,119,139,.78)', 1.2));
+        // Major marks on the length axis: 0, 1 and the orange limit L=2.
+        [0,1,2].forEach(mark => {
+          const p = project3({x:mark,y:0,z:0});
+          sctx.fillStyle = mark === 2 ? palette.orange : palette.muted;
+          sctx.font = mark === 2 ? 'bold 13px Segoe UI, Arial, sans-serif' : '12px Segoe UI, Arial, sans-serif';
+          sctx.textAlign = 'center';
+          sctx.fillText(mark === 2 ? 'L = 2' : String(mark), p.x, p.y + 18);
+        });
+        // A clear orange end plane marks the limit and remaining gap.
+        line3({x:2,y:0,z:0},{x:2,y:1,z:0},palette.orange,2.4);
+        line3({x:2,y:0,z:1},{x:2,y:1,z:1},palette.orange,2.4);
+        line3({x:2,y:0,z:0},{x:2,y:0,z:1},palette.orange,2.4);
+        line3({x:2,y:1,z:0},{x:2,y:1,z:1},palette.orange,2.4);
+      }
+      document.getElementById('seriesStep').addEventListener('click', () => {
+        nSlider.value = String(n >= 15 ? 1 : n + 1);
+        updateSeriesReadings();
+      });
+      let seriesTimer = 0;
+      document.getElementById('seriesPlay').addEventListener('click', event => {
+        const button = event.currentTarget;
+        if (seriesTimer) {
+          clearInterval(seriesTimer); seriesTimer = 0;
+          button.textContent = '▶ Animar términos';
+          return;
+        }
+        button.textContent = '❚❚ Pausar';
+        seriesTimer = setInterval(() => {
+          nSlider.value = String(n >= 15 ? 1 : n + 1);
+          updateSeriesReadings();
+        }, 850);
+      });
+      nSlider.addEventListener('input', updateSeriesReadings);
+      window.addEventListener('resize', resizeSeries);
+      resizeSeries();
+      updateSeriesReadings();
+    })();
+  </script>
+</body>
+</html>
