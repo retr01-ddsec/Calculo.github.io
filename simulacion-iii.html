@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fc">
+  <title>SIMULACIÓN III | Series alternantes</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f7fc;
+      --card: #fff;
+      --ink: #1d2a3a;
+      --muted: #68778b;
+      --blue: #2459e0;
+      --cyan: #13a9c7;
+      --orange: #f97316;
+      --orange-soft: #fff7ed;
+      --line: #dce4f0;
+      --shadow: 0 16px 42px #17315e16;
+      font: 16px/1.55 "Segoe UI", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; color: var(--ink); background: radial-gradient(ellipse at 50% 0, #e9f0ff 0, var(--paper) 490px); }
+    .topline { height: 6px; background: linear-gradient(90deg, var(--blue) 0 42%, var(--cyan) 42% 76%, var(--orange) 76%); }
+    .page { width: min(1180px, calc(100% - 36px)); margin: auto; }
+    header { padding: 28px 0 22px; }
+    .back { display: inline-flex; gap: 8px; margin-bottom: 17px; color: var(--blue); font-weight: 650; text-decoration: none; }
+    .back:hover { text-decoration: underline; }
+    h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.1; letter-spacing: -.045em; }
+    h2 { margin: 0; font-size: clamp(1.35rem, 3vw, 1.8rem); line-height: 1.2; }
+    main { padding-bottom: 50px; }
+    .lesson { overflow: hidden; border: 1px solid var(--line); border-top: 5px solid var(--orange); border-radius: 18px; background: var(--card); box-shadow: var(--shadow); }
+    .lesson-head { padding: 23px 26px 0; }
+    .procedure { margin: 20px 26px 0; }
+    .procedure-toggle {
+      display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 11px 14px; border: 1px solid #fed7aa; border-radius: 11px;
+      background: var(--orange-soft); color: #c2410c; font: inherit; font-weight: 750;
+      text-align: left; cursor: pointer; transition: color .2s ease, background .2s ease, border-color .2s ease;
+    }
+    .procedure-toggle::after { content: '+'; color: var(--blue); font-size: 1.25rem; line-height: 1; }
+    .procedure.open .procedure-toggle { border-color: var(--blue); background: #f3f6ff; color: var(--blue); }
+    .procedure.open .procedure-toggle::after { content: '−'; }
+    .procedure-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .32s ease; }
+    .procedure-panel.is-open { grid-template-rows: 1fr; }
+    .procedure-inner { min-height: 0; overflow: hidden; }
+    .procedure-inner { min-height: 0; overflow: hidden; }
+    .procedure-content { display: grid; gap: 18px; padding: 16px 0 8px; }
+    .series-formula {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      padding: 16px 18px; border: 1px solid var(--line); border-left: 4px solid var(--orange);
+      border-radius: 11px; background: var(--orange-soft);
+      font: 1.2rem/2 Cambria, "Times New Roman", serif;
+    }
+    .sum-expression { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .18em; }
+    .sum-op {
+      display: inline-grid; grid-template-rows: .78em 1.12em .78em; justify-items: center; align-items: center;
+      min-width: 1.15em; margin: 0 .08em; vertical-align: middle; line-height: 1;
+    }
+    .sum-op .upper, .sum-op .lower { font: .64em/1 "Segoe UI", Arial, sans-serif; white-space: nowrap; }
+    .sum-op .sigma { grid-row: 2; font: 1.8em/.78 Cambria, "Times New Roman", serif; }
+    .proc-step {
+      padding: 16px 18px; border: 1px solid var(--line); border-left: 4px solid var(--blue);
+      border-radius: 12px; background: #fbfcff;
+    }
+    .proc-step:nth-of-type(2n) { border-left-color: var(--cyan); }
+    .proc-step:nth-of-type(3n) { border-left-color: var(--orange); }
+    .proc-title { margin: 0 0 12px; color: var(--ink); font: 750 1rem/1.4 "Segoe UI", Arial, sans-serif; }
+    .proc-block { display: grid; gap: 9px; }
+    .proc-line {
+      display: flex; flex-wrap: wrap; align-items: center; gap: .25em .38em;
+      margin: 0; font: 1rem/2.05 Cambria, "Times New Roman", serif; overflow-wrap: anywhere;
+    }
+    .proc-line.indent { padding-left: 18px; }
+    .frac {
+      display: inline-flex; flex: 0 0 auto; flex-direction: column; justify-content: center;
+      vertical-align: middle; margin: .12em .12em; text-align: center;
+      font: 1em/1.35 Cambria, "Times New Roman", serif;
+    }
+    .frac-num { padding: 0 .22em .12em; border-bottom: 1px solid currentColor; white-space: nowrap; }
+    .frac-den { padding: .12em .22em 0; white-space: nowrap; }
+    .limit { display: inline-flex; align-items: baseline; gap: .08em; white-space: nowrap; }
+    .limit sub { font: .66em "Segoe UI", Arial, sans-serif; }
+    .mark-orange, .mark-cyan, .mark-blue {
+      display: inline-block; padding: 3px 10px; border-radius: 999px; font: 750 .84rem/1.5 "Segoe UI", Arial, sans-serif;
+    }
+    .mark-orange { border: 1px solid #fed7aa; background: var(--orange-soft); color: #c2410c; }
+    .mark-cyan { border: 1px solid #b6e9ef; background: #eafafd; color: #087f96; }
+    .mark-blue { border: 1px solid #cbd8ff; background: #eef2ff; color: var(--blue); }
+    .verdict {
+      display: inline-block; padding: 7px 13px; border: 1px solid #fed7aa; border-radius: 999px;
+      background: var(--orange-soft); color: #c2410c; font: 850 .94rem/1.5 "Segoe UI", Arial, sans-serif;
+    }    .workspace { display: grid; grid-template-columns: minmax(265px, .72fr) minmax(0, 1.65fr); gap: 22px; padding: 22px 26px 26px; align-items: start; }
+    .panel { display: grid; align-content: start; gap: 14px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+    button, input { font: inherit; }
+    button.action { padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: #fff; cursor: pointer; }
+    button.action:hover { border-color: #a9baf0; background: #f5f8ff; }
+    button.primary { border-color: var(--blue); background: var(--blue); color: #fff; font-weight: 650; }
+    button.primary:hover { background: #1746c6; }
+    .control-label { display: flex; justify-content: space-between; gap: 10px; width: 100%; color: var(--muted); font-size: .9rem; }
+    .control-label strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--blue); }
+    .switch-row { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
+    .switch-row input { width: 17px; height: 17px; accent-color: var(--cyan); }
+    .readings { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; }
+    .reading { min-width: 0; padding: 10px 11px; border: 1px solid var(--line); border-radius: 11px; background: #fff; }
+    .reading span { display: block; color: var(--muted); font-size: .76rem; }
+    .reading strong { display: block; margin-top: 3px; overflow-wrap: anywhere; font-size: .91rem; font-variant-numeric: tabular-nums; }
+    .reading.result { border-color: #fed7aa; background: var(--orange-soft); }
+    .reading.result strong { color: #c2410c; }
+    .canvas-wrap { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(145deg, #fff, #f5f8ff); }
+    #seriesCanvas { display: block; width: 100%; height: 470px; touch-action: none; cursor: default; }
+    #seriesCanvas.dragging { cursor: grabbing; }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 11px 14px 13px; color: var(--muted); font-size: .82rem; }
+    .key { display: inline-flex; align-items: center; gap: 7px; }
+    .swatch { width: 18px; height: 3px; border-radius: 3px; background: var(--blue); }
+    .swatch.limit { background: var(--orange); }
+    .swatch.absolute { background: var(--cyan); }
+    .bars-key { width: 12px; height: 12px; border-left: 3px solid var(--blue); border-right: 3px solid var(--cyan); }
+    .note { margin: 0; color: var(--muted); font-size: .82rem; }
+    @media (max-width: 850px) { .workspace { grid-template-columns: 1fr; } #seriesCanvas { height: 420px; } }
+    @media (max-width: 540px) {
+      .page { width: calc(100% - 22px); }
+      header { padding-top: 20px; }
+      .lesson-head { padding: 19px 16px 0; }
+      .procedure { margin: 16px 16px 0; }
+      .workspace { padding: 16px; gap: 16px; }
+      #seriesCanvas { height: 340px; }
+      .math { font-size: .94rem; }
+      .proc-line { font-size: .92rem; }
+      .series-formula { font-size: 1.02rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .procedure-panel { transition: none; } }
+  </style>
+</head>
+<body>
+  <div class="topline"></div>
+  <div class="page">
+    <header>
+      <a class="back" href="index.html">← Regresar al menú</a>
+      <h1>SIMULACIÓN III</h1>
+    </header>
+    <main>
+      <section class="lesson" aria-labelledby="seriesTitle">
+        <div class="lesson-head"><h2 id="seriesTitle">Series alternantes y convergencia</h2></div>
+        <div class="procedure">
+          <button class="procedure-toggle" id="procedureToggle" type="button" aria-expanded="false" aria-controls="procedureContent">Desglosar procedimiento</button>
+          <div class="procedure-panel" id="procedureContent" aria-hidden="true">
+            <div class="procedure-inner">
+              <div class="procedure-content">
+                <div class="series-formula" aria-label="Serie alternante desde n igual a uno hasta infinito">
+                  <span class="sum-op"><span class="upper">∞</span><span class="sigma">∑</span><span class="lower">n=1</span></span>
+                  <span>(−1)<sup>n−1</sup> ·</span>
+                  <span class="frac"><span class="frac-num">3n</span><span class="frac-den">4n² − 3</span></span>
+                </div>
+
+                <article class="proc-step">
+                  <h3 class="proc-title">Paso 1 · Convergencia absoluta (serie de los valores absolutos)</h3>
+                  <div class="proc-block">
+                    <div class="proc-line">Propiedad del valor absoluto del producto</div>
+                    <div class="proc-line">
+                      <span class="sum-op"><span class="upper">∞</span><span class="sigma">∑</span><span class="lower">n=1</span></span>
+                      |a<sub>n</sub>| =
+                      <span class="sum-op"><span class="upper">∞</span><span class="sigma">∑</span><span class="lower">n=1</span></span>
+                      |(−1)<sup>n−1</sup> ·
+                      <span class="frac"><span class="frac-num">3n</span><span class="frac-den">4n² − 3</span></span>|
+                      =
+                      <span class="sum-op"><span class="upper">∞</span><span class="sigma">∑</span><span class="lower">n=1</span></span>
+                      |(−1)<sup>n−1</sup>|
+                      ·
+                      <span class="frac"><span class="frac-num">3n</span><span class="frac-den">4n² − 3</span></span>
+                    </div>
+                    <div class="proc-line">
+                      |(−1)<sup>n−1</sup>| = 1
+                      &nbsp; y &nbsp;
+                      <span class="frac"><span class="frac-num">3n</span><span class="frac-den">4n² − 3</span></span> &gt; 0,
+                      ∀ n ≥ 1
+                    </div>
+                    <div class="proc-line">
+                      <span class="sum-op"><span class="upper">∞</span><span class="sigma">∑</span><span class="lower">n=1</span></span>
+                      |a<sub>n</sub>| =
+                      <span class="sum-op"><span class="upper">∞</span><span class="sigma">∑</span><span class="lower">n=1</span></span>
+                      <span class="frac"><span class="frac-num">3n</span><span class="frac-den">4n² − 3</span></span>
+                    </div>
+
+                    <div class="proc-line">Criterio de comparación por límite</div>
+                    <div class="proc-line">
+                      a<sub>n</sub> =
+                      <span class="frac"><span class="frac-num">3n</span><span class="frac-den">4n² − 3</span></span>
+                      &nbsp; y &nbsp;
+                      b<sub>n</sub> =
+                      <span class="frac"><span class="frac-num">n</span><span class="frac-den">n²</span></span>
+                      =
+                      <span class="frac"><span class="frac-num">1</span><span class="frac-den">n</span></span>
+                      &nbsp; (serie armónica divergente)
+                    </div>
+
+                    <div class="proc-line">Producto de extremos y medios</div>
+                    <div class="proc-line">
+                      <span class="limit">lim<sub>n→∞</sub></span>
+                      <span class="frac">
+                        <span class="frac-num"><span class="frac"><span class="frac-num">3n</span><span class="frac-den">4n² − 3</span></span></span>
+                        <span class="frac-den"><span class="frac"><span class="frac-num">1</span><span class="frac-den">n</span></span></span>
+                      </span>
+                      =
+                      <span class="limit">lim<sub>n→∞</sub></span>
+                      <span class="frac"><span class="frac-num">n(3n)</span><span class="frac-den">4n² − 3</span></span>
+                      =
+                      <span class="limit">lim<sub>n→∞</sub></span>
+                      <span class="frac"><span class="frac-num">3n²</span><span class="frac-den">4n² − 3</span></span>
+                    </div>
+
+                    <div class="proc-line">
+                      Evaluación directa:
+                      =
+                      <span class="frac"><span class="frac-num">3(∞)²</span><span class="frac-den">4(∞)² − 3</span></span>
+                      =
+                      <span class="frac"><span class="frac-num">∞</span><span class="frac-den">∞</span></span>
+                      <span class="mark-orange">Indeterminación <span class="frac"><span class="frac-num">∞</span><span class="frac-den">∞</span></span></span>
+                    </div>
+
+                    <div class="proc-line">División entre la potencia mayor n²</div>
+                    <div class="proc-line">
+                      =
+                      <span class="limit">lim<sub>n→∞</sub></span>
+                      <span class="frac">
+                        <span class="frac-num">
+                          <span class="frac"><span class="frac-num">3n²</span><span class="frac-den">n²</span></span>
+                        </span>
+                        <span class="frac-den">
+                          <span class="frac"><span class="frac-num">4n² − 3</span><span class="frac-den">n²</span></span>
+                        </span>
+                      </span>
+                      =
+                      <span class="limit">lim<sub>n→∞</sub></span>
+                      <span class="frac"><span class="frac-num">3</span><span class="frac-den">4 − <span class="frac"><span class="frac-num">3</span><span class="frac-den">n²</span></span></span></span>
+                    </div>
+                    <div class="proc-line">
+                      =
+                      <span class="frac"><span class="frac-num">3</span><span class="frac-den">4 − <span class="frac"><span class="frac-num">3</span><span class="frac-den">∞</span></span></span></span>
+                      =
+                      <span class="frac"><span class="frac-num">3</span><span class="frac-den">4 − 0</span></span>
+                      =
+                      <span class="frac"><span class="frac-num">3</span><span class="frac-den">4</span></span> &gt; 0
+                    </div>
+
+                    <div class="proc-line">Conclusión · Criterio de comparación por límite</div>
+                    <div class="proc-line">
+                      L =
+                      <span class="frac"><span class="frac-num">3</span><span class="frac-den">4</span></span>
+                      &gt; 0
+                      &nbsp; y &nbsp;
+                      <span class="sum-op"><span class="upper">∞</span><span class="sigma">∑</span><span class="lower">n=1</span></span>
+                      b<sub>n</sub> =
+                      <span class="sum-op"><span class="upper">∞</span><span class="sigma">∑</span><span class="lower">n=1</span></span>
+                      <span class="frac"><span class="frac-num">1</span><span class="frac-den">n</span></span>
+                      diverge
+                    </div>
+                    <div class="proc-line">
+                      ⇒
+                      <span class="sum-op"><span class="upper">∞</span><span class="sigma">∑</span><span class="lower">n=1</span></span>
+                      |a<sub>n</sub>| diverge
+                      <span class="mark-cyan">No converge absolutamente</span>
+                    </div>
+                  </div>
+                </article>
+
+                <article class="proc-step">
+                  <h3 class="proc-title">Paso 2 · Criterio de convergencia para series alternantes</h3>
+                  <div class="proc-block">
+                    <div class="proc-line">
+                      a<sub>n</sub> = (−1)<sup>n−1</sup> ·
+                      <span class="frac"><span class="frac-num">3n</span><span class="frac-den">4n² − 3</span></span>
+                      &nbsp; y &nbsp;
+                      b<sub>n</sub> =
+                      <span class="frac"><span class="frac-num">3n</span><span class="frac-den">4n² − 3</span></span>
+                      &gt; 0
+                    </div>
+
+                    <div class="proc-line">Condición i) · Decrecimiento · b<sub>n+1</sub> ≤ b<sub>n</sub>, ∀ n</div>
+                    <div class="proc-line">
+                      f(x) =
+                      <span class="frac"><span class="frac-num">3x</span><span class="frac-den">4x² − 3</span></span>,
+                      &nbsp; x ≥ 1
+                    </div>
+                    <div class="proc-line">Regla del cociente</div>
+                    <div class="proc-line">
+                      f′(x) =
+                      <span class="frac">
+                        <span class="frac-num">(4x² − 3)(3) − 3x(8x)</span>
+                        <span class="frac-den">(4x² − 3)²</span>
+                      </span>
+                    </div>
+                    <div class="proc-line">
+                      f′(x) =
+                      <span class="frac">
+                        <span class="frac-num">12x² − 9 − 24x²</span>
+                        <span class="frac-den">(4x² − 3)²</span>
+                      </span>
+                    </div>
+                    <div class="proc-line">
+                      f′(x) =
+                      <span class="frac">
+                        <span class="frac-num">−9 − 12x²</span>
+                        <span class="frac-den">(4x² − 3)²</span>
+                      </span>
+                      =
+                      −
+                      <span class="frac">
+                        <span class="frac-num">9 + 12x²</span>
+                        <span class="frac-den">(4x² − 3)²</span>
+                      </span>
+                      &lt; 0, ∀ x ≥ 1
+                    </div>
+                    <div class="proc-line">
+                      ⇒ f es decreciente
+                      <span class="mark-blue">Cumple i): b<sub>n+1</sub> ≤ b<sub>n</sub></span>
+                    </div>
+
+                    <div class="proc-line">Condición ii) · Límite al infinito · lim<sub>n→∞</sub> b<sub>n</sub> = 0</div>
+                    <div class="proc-line">
+                      <span class="limit">lim<sub>n→∞</sub></span>
+                      <span class="frac"><span class="frac-num">3n</span><span class="frac-den">4n² − 3</span></span>
+                      =
+                      <span class="frac"><span class="frac-num">3(∞)</span><span class="frac-den">4(∞)² − 3</span></span>
+                      =
+                      <span class="frac"><span class="frac-num">∞</span><span class="frac-den">∞</span></span>
+                      <span class="mark-orange">Indeterminación <span class="frac"><span class="frac-num">∞</span><span class="frac-den">∞</span></span></span>
+                    </div>
+                    <div class="proc-line">
+                      =
+                      <span class="limit">lim<sub>n→∞</sub></span>
+                      <span class="frac">
+                        <span class="frac-num">
+                          <span class="frac"><span class="frac-num">3n</span><span class="frac-den">n²</span></span>
+                        </span>
+                        <span class="frac-den">
+                          <span class="frac"><span class="frac-num">4n² − 3</span><span class="frac-den">n²</span></span>
+                        </span>
+                      </span>
+                    </div>
+                    <div class="proc-line">
+                      =
+                      <span class="limit">lim<sub>n→∞</sub></span>
+                      <span class="frac">
+                        <span class="frac-num"><span class="frac"><span class="frac-num">3</span><span class="frac-den">n</span></span></span>
+                        <span class="frac-den">4 − <span class="frac"><span class="frac-num">3</span><span class="frac-den">n²</span></span></span>
+                      </span>
+                    </div>
+                    <div class="proc-line">
+                      =
+                      <span class="frac">
+                        <span class="frac-num"><span class="frac"><span class="frac-num">3</span><span class="frac-den">∞</span></span></span>
+                        <span class="frac-den">4 − <span class="frac"><span class="frac-num">3</span><span class="frac-den">∞</span></span></span>
+                      </span>
+                      =
+                      <span class="frac"><span class="frac-num">0</span><span class="frac-den">4 − 0</span></span>
+                      =
+                      <span class="frac"><span class="frac-num">0</span><span class="frac-den">4</span></span>
+                      = 0
+                      <span class="mark-blue">Cumple ii): lim b<sub>n</sub> = 0</span>
+                    </div>
+
+                    <div class="proc-line">
+                      ⇒ Serie alternante convergente por Leibniz
+                    </div>
+                  </div>
+                </article>
+
+                <article class="proc-step">
+                  <h3 class="proc-title">Paso 3 · Veredicto final</h3>
+                  <div class="proc-block">
+                    <div class="proc-line">
+                      <span class="sum-op"><span class="upper">∞</span><span class="sigma">∑</span><span class="lower">n=1</span></span>
+                      |a<sub>n</sub>| diverge
+                      &nbsp; ∧ &nbsp;
+                      <span class="sum-op"><span class="upper">∞</span><span class="sigma">∑</span><span class="lower">n=1</span></span>
+                      (−1)<sup>n−1</sup>b<sub>n</sub> converge
+                    </div>
+                    <div class="proc-line">
+                      <span class="verdict">CONVERGENCIA CONDICIONAL</span>
+                      <span>|</span>
+                      S ≈ <strong id="procedureLimit">calculando…</strong>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="workspace">
+          <div class="panel">
+            <label class="control-label" for="nSlider"><span>Término actual N</span><strong id="nReadout">1</strong></label>
+            <input id="nSlider" type="range" min="1" max="60" step="1" value="1" aria-label="Término actual de la serie, de 1 a 60">
+            <div class="controls">
+              <button class="action primary" id="playButton" type="button">▶ Animar (Play / Pause)</button>
+              <button class="action" id="resetButton" type="button">Reiniciar a N = 1</button>
+            </div>
+            <label class="switch-row"><input id="absoluteToggle" type="checkbox"> Comparar con Σ |a<sub>n</sub>| (Divergencia absoluta)</label>
+            <div class="readings" aria-live="polite">
+              <div class="reading"><span>Término actual n</span><strong id="termN">1</strong></div>
+              <div class="reading"><span>a<sub>n</sub> = (−1)<sup>n−1</sup> · 3n/(4n²−3)</span><strong id="termValue">—</strong></div>
+              <div class="reading"><span>S<sub>N</sub></span><strong id="sumValue">—</strong></div>
+              <div class="reading"><span>A<sub>N</sub> = Σ |a<sub>k</sub>|</span><strong id="absoluteValue">—</strong></div>
+              <div class="reading result"><span>Error de Leibniz ≤ b<sub>N+1</sub></span><strong id="errorValue">—</strong></div>
+            </div>
+            <p class="note" id="absoluteSamples">S<sub>N</sub> se acerca a S; A<sub>N</sub> crece sin límite.</p>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="seriesCanvas" aria-label="Suma parcial alternante y suma absoluta de los primeros 60 términos"></canvas>
+            <div class="legend">
+              <span class="key"><i class="swatch"></i>S<sub>n</sub></span>
+              <span class="key"><i class="swatch limit"></i>Límite S</span>
+              <span class="key"><i class="swatch absolute"></i>Suma absoluta A<sub>n</sub></span>
+              <span class="key"><i class="bars-key"></i>Términos + / −</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const palette = { paper: '#f4f7fc', ink: '#1d2a3a', muted: '#68778b', blue: '#2459e0', cyan: '#13a9c7', orange: '#f97316', line: '#dce4f0' };
+      const canvas = document.getElementById('seriesCanvas');
+      const ctx = canvas.getContext('2d');
+      const slider = document.getElementById('nSlider');
+      const absoluteToggle = document.getElementById('absoluteToggle');
+      const procedureButton = document.getElementById('procedureToggle');
+      const procedurePanel = document.getElementById('procedureContent');
+      const maxN = Number(slider.max);
+      let progress = Number(slider.value), N = Math.floor(progress);
+      let playing = false, frameId = 0, lastFrameTime = 0;
+      let dragging = false;
+      let chart = { width: 0, height: 0, dpr: 1 };
+
+      procedureButton.addEventListener('click', () => {
+        const open = procedureButton.getAttribute('aria-expanded') !== 'true';
+        procedureButton.setAttribute('aria-expanded', String(open));
+        procedureButton.textContent = open ? 'Ocultar procedimiento' : 'Desglosar procedimiento';
+        procedurePanel.classList.toggle('is-open', open);
+        procedurePanel.setAttribute('aria-hidden', String(!open));
+        procedureButton.closest('.procedure').classList.toggle('open', open);
+      });
+
+      function b(n) { return 3 * n / (4 * n * n - 3); }
+      const signed = [], absolute = [];
+      let partial = 0, absPartial = 0;
+      for (let k = 1; k <= maxN; k++) {
+        const term = b(k);
+        partial += (k % 2 ? term : -term);
+        absPartial += term;
+        signed.push(partial);
+        absolute.push(absPartial);
+      }
+
+      // Compensated summation plus the first asymptotic tail term estimates the limit.
+      let compensated = 0, correction = 0;
+      const limitTerms = 1000000;
+      for (let k = 1; k <= limitTerms; k++) {
+        const value = (k % 2 ? 1 : -1) * b(k) - correction;
+        const next = compensated + value;
+        correction = (next - compensated) - value;
+        compensated = next;
+      }
+      const limit = compensated + b(limitTerms + 1) / 2;
+      let absolute500 = 0;
+      for (let k = 1; k <= 500; k++) absolute500 += b(k);
+      document.getElementById('procedureLimit').textContent = limit.toFixed(6);
+      document.getElementById('absoluteSamples').innerHTML = 'A<sub>60</sub> = ' + absolute[59].toFixed(4) + ' · A<sub>500</sub> = ' + absolute500.toFixed(4);
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        chart = { width: rect.width, height: rect.height, dpr };
+        canvas.width = Math.max(1, Math.round(rect.width * dpr));
+        canvas.height = Math.max(1, Math.round(rect.height * dpr));
+        draw();
+      }
+      function chartArea() {
+        const left = 62, right = chart.width - 18;
+        const top = 28, bottom = chart.height - 92;
+        const barBase = chart.height - 44;
+        const yMin = 2.5;
+        const yMax = absoluteToggle.checked ? Math.ceil((absolute[maxN - 1] + .12) * 10) / 10 : 3.15;
+        return { left, right, top, bottom, barBase, yMin, yMax };
+      }
+      function selectedState() {
+        N = Math.max(1, Math.min(maxN, Math.floor(progress)));
+        const frac = N >= maxN ? 0 : progress - N;
+        const nextSum = N < maxN ? signed[N] : signed[N - 1];
+        const nextAbs = N < maxN ? absolute[N] : absolute[N - 1];
+        const sum = signed[N - 1] + frac * (nextSum - signed[N - 1]);
+        const abs = absolute[N - 1] + frac * (nextAbs - absolute[N - 1]);
+        const thisTerm = (N % 2 ? 1 : -1) * b(N);
+        const nextTerm = N < maxN ? (N % 2 ? -1 : 1) * b(N + 1) : thisTerm;
+        const term = thisTerm + frac * (nextTerm - thisTerm);
+        const thisError = b(N + 1);
+        const nextError = b(N + 2);
+        return { frac, sum, abs, term, error: thisError + frac * (nextError - thisError) };
+      }
+      function drawPartialPath(values, px, py, g, frac, color, drawDots) {
+        ctx.beginPath();
+        for (let k = 1; k <= N; k++) {
+          if (k === 1) ctx.moveTo(px(k), py(values[k - 1]));
+          else ctx.lineTo(px(k), py(values[k - 1]));
+        }
+        if (frac > 0 && N < maxN) {
+          const endpoint = values[N - 1] + frac * (values[N] - values[N - 1]);
+          ctx.lineTo(px(N + frac), py(endpoint));
+        }
+        ctx.strokeStyle = color;
+        ctx.lineWidth = color === palette.blue ? 2.5 : 2.2;
+        ctx.stroke();
+        if (drawDots) {
+          for (let k = 1; k <= N; k++) {
+            ctx.beginPath();
+            ctx.arc(px(k), py(values[k - 1]), k === N && frac === 0 ? 4.5 : 2.3, 0, 2 * Math.PI);
+            ctx.fillStyle = k === N && frac === 0 ? palette.orange : color;
+            ctx.fill();
+          }
+          if (frac > 0 && N < maxN) {
+            const endpoint = values[N - 1] + frac * (values[N] - values[N - 1]);
+            ctx.beginPath(); ctx.arc(px(N + frac), py(endpoint), 2.3, 0, 2 * Math.PI);
+            ctx.fillStyle = color; ctx.fill();
+          }
+        }
+      }
+      function draw() {
+        const { width: w, height: h, dpr } = chart;
+        if (!w || !h) return;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        const g = chartArea();
+        const state = selectedState();
+        const px = n => g.left + (n - 1) / (maxN - 1) * (g.right - g.left);
+        const py = value => g.bottom - (value - g.yMin) / (g.yMax - g.yMin) * (g.bottom - g.top);
+
+        ctx.font = '11px Segoe UI, Arial, sans-serif';
+        ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        for (let i = 0; i <= 5; i++) {
+          const value = g.yMin + (g.yMax - g.yMin) * i / 5;
+          const y = py(value);
+          ctx.strokeStyle = palette.line; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(g.left, y); ctx.lineTo(g.right, y); ctx.stroke();
+          ctx.fillStyle = palette.muted; ctx.fillText(value.toFixed(2), g.left - 9, y);
+        }
+        ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        [1, 10, 20, 30, 40, 50, 60].forEach(n => {
+          const x = px(n);
+          ctx.strokeStyle = palette.line;
+          ctx.beginPath(); ctx.moveTo(x, g.top); ctx.lineTo(x, g.barBase + 23); ctx.stroke();
+          ctx.fillStyle = palette.muted; ctx.fillText(String(n), x, g.barBase + 25);
+        });
+        ctx.strokeStyle = '#76849a'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(g.left, g.bottom); ctx.lineTo(g.right, g.bottom); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(g.left, g.top); ctx.lineTo(g.left, g.bottom); ctx.stroke();
+
+        // Full reference line, with the animated partial sum revealed segment by segment.
+        ctx.save(); ctx.setLineDash([7, 6]); ctx.strokeStyle = palette.orange; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(g.left, py(limit)); ctx.lineTo(g.right, py(limit)); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = '#c2410c'; ctx.font = 'bold 11px Segoe UI, Arial, sans-serif'; ctx.textAlign = 'right';
+        ctx.fillText('S ≈ ' + limit.toFixed(4), g.right - 4, py(limit) - 8);
+
+        drawPartialPath(signed, px, py, g, state.frac, palette.blue, true);
+        if (absoluteToggle.checked) drawPartialPath(absolute, px, py, g, state.frac, palette.cyan, true);
+
+        // Individual signed terms in a strip around the zero baseline.
+        ctx.strokeStyle = '#9aa8bb'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(g.left, g.barBase); ctx.lineTo(g.right, g.barBase); ctx.stroke();
+        const spacing = (g.right - g.left) / (maxN - 1);
+        for (let k = 1; k <= maxN; k++) {
+          const term = (k % 2 ? 1 : -1) * b(k);
+          const height = Math.min(23, b(k) * 8);
+          const barWidth = Math.max(1.5, Math.min(7, spacing * .56));
+          ctx.fillStyle = k === N ? 'rgba(249,115,22,.82)' : (k % 2 ? 'rgba(36,89,224,.36)' : 'rgba(19,169,199,.4)');
+          ctx.fillRect(px(k) - barWidth / 2, term > 0 ? g.barBase - height : g.barBase, barWidth, height);
+        }
+        ctx.fillStyle = palette.muted; ctx.font = '11px Segoe UI, Arial, sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText('aₙ', g.left - 22, g.barBase + 2);
+
+        // The orange marker travels on the current interpolated segment of S_n.
+        const markerX = progress;
+        const markerY = state.sum;
+        ctx.beginPath(); ctx.arc(px(markerX), py(markerY), 7, 0, Math.PI * 2);
+        ctx.fillStyle = palette.orange; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = palette.ink; ctx.font = 'bold 11px Segoe UI, Arial, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('n = ' + progress.toFixed(1), px(markerX), py(markerY) - 14);
+
+        document.getElementById('nReadout').textContent = progress % 1 ? progress.toFixed(1) : String(N);
+        document.getElementById('termN').textContent = String(N);
+        document.getElementById('termValue').textContent = (state.term > 0 ? '+' : '−') + Math.abs(state.term).toFixed(8);
+        document.getElementById('sumValue').textContent = state.sum.toFixed(8);
+        document.getElementById('absoluteValue').textContent = state.abs.toFixed(8);
+        document.getElementById('errorValue').textContent = state.error.toFixed(8);
+        if (Number(slider.value) !== N) slider.value = String(N);
+      }
+      function setProgress(value) {
+        progress = Math.max(1, Math.min(maxN, value));
+        N = Math.floor(progress);
+        if (progress === maxN) N = maxN;
+        slider.value = String(N);
+        draw();
+      }
+      function setN(value) { setProgress(Math.round(value)); }
+      slider.addEventListener('input', () => { stopAnimation(); setN(Number(slider.value)); });
+      absoluteToggle.addEventListener('change', draw);
+
+      function pointFromEvent(event) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      }
+      function markerPosition() {
+        const g = chartArea(), state = selectedState();
+        return {
+          x: g.left + (progress - 1) / (maxN - 1) * (g.right - g.left),
+          y: g.bottom - (state.sum - g.yMin) / (g.yMax - g.yMin) * (g.bottom - g.top)
+        };
+      }
+      function canGrab(point) {
+        const marker = markerPosition();
+        return Math.hypot(point.x - marker.x, point.y - marker.y) <= 20 || point.y >= chartArea().bottom;
+      }
+      function setProgressFromPointer(clientX) {
+        const rect = canvas.getBoundingClientRect(), g = chartArea();
+        const x = Math.max(g.left, Math.min(g.right, clientX - rect.left));
+        setProgress(1 + (x - g.left) / (g.right - g.left) * (maxN - 1));
+      }
+      function stopAnimation() {
+        if (!playing) return;
+        playing = false;
+        if (frameId) cancelAnimationFrame(frameId);
+        frameId = 0; lastFrameTime = 0;
+        document.getElementById('playButton').textContent = '▶ Animar (Play / Pause)';
+      }
+      canvas.addEventListener('pointerdown', event => {
+        if (event.button !== undefined && event.button !== 0) return;
+        if (!canGrab(pointFromEvent(event))) return;
+        event.preventDefault();
+        stopAnimation();
+        dragging = true;
+        canvas.classList.add('dragging');
+        canvas.setPointerCapture(event.pointerId);
+        setProgressFromPointer(event.clientX);
+      });
+      canvas.addEventListener('pointermove', event => {
+        if (dragging) {
+          event.preventDefault();
+          setProgressFromPointer(event.clientX);
+          return;
+        }
+        canvas.style.cursor = canGrab(pointFromEvent(event)) ? 'grab' : 'default';
+      });
+      function endDrag() { dragging = false; canvas.classList.remove('dragging'); canvas.style.cursor = 'default'; }
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+      canvas.addEventListener('lostpointercapture', endDrag);
+
+      function animate(now) {
+        if (!playing) return;
+        if (!lastFrameTime) lastFrameTime = now;
+        const dt = Math.min(.05, Math.max(0, (now - lastFrameTime) / 1000));
+        lastFrameTime = now;
+        progress += dt * 7;
+        if (progress >= maxN) {
+          setProgress(maxN);
+          stopAnimation();
+          return;
+        }
+        setProgress(progress);
+        frameId = requestAnimationFrame(animate);
+      }
+      function startAnimation() {
+        if (playing) return;
+        if (progress >= maxN) setProgress(1);
+        playing = true;
+        lastFrameTime = 0;
+        document.getElementById('playButton').textContent = '❚❚ Pausar';
+        frameId = requestAnimationFrame(animate);
+      }
+      document.getElementById('playButton').addEventListener('click', () => playing ? stopAnimation() : startAnimation());
+      document.getElementById('resetButton').addEventListener('click', () => { stopAnimation(); setProgress(1); });
+      window.addEventListener('resize', resize);
+      resize();
+    })();
+  </script>
+</body>
+</html>

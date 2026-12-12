@@ -13,6 +13,7 @@
       --muted: #68778b;
       --blue: #2459e0;
       --cyan: #13a9c7;
+      --orange: #f97316;
       --line: #dce4f0;
       --shadow: 0 16px 42px #17315e16;
     }
@@ -38,7 +39,7 @@
     }
     .options {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 20px;
     }
     .card {
@@ -63,11 +64,12 @@
       box-shadow: 0 22px 48px #17315e20;
       outline: none;
     }
-    .card:first-child { border-top: 5px solid var(--blue); }
-    .card:last-child { border-top: 5px solid var(--cyan); }
+    .card:nth-child(3n+1) { border-top: 5px solid var(--blue); }
+    .card:nth-child(3n+2) { border-top: 5px solid var(--cyan); }
+    .card:nth-child(3n) { border-top: 5px solid var(--orange); }
     .card-title { font-size: clamp(1.1rem, 3vw, 1.45rem); font-weight: 750; letter-spacing: .035em; }
     .card-hint { color: var(--muted); font-size: .95rem; }
-    @media (max-width: 580px) {
+    @media (max-width: 720px) {
       .options { grid-template-columns: 1fr; gap: 14px; }
       .card { min-height: 145px; }
     }
@@ -87,6 +89,10 @@
       <a class="card" href="simulacion-ii.html">
         <span class="card-title">SIMULACIÓN II</span>
         <span class="card-hint">Formas Indeterminadas y Series (2D / 3D)</span>
+      </a>
+      <a class="card" href="simulacion-iii.html">
+        <span class="card-title">SIMULACIÓN III</span>
+        <span class="card-hint">Series Alternantes y Convergencia</span>
       </a>
     </nav>
   </main>
